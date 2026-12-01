@@ -57,7 +57,18 @@ td b{color:var(--verde-d);}
     <h2>📍 Onde será instalada a usina?</h2>
     <label>Cidade</label>
     <select id="cidade"></select>
+    <div class="row" style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1">
+        <label>Incidência solar (HSP)</label>
+        <input type="number" id="hspIn" value="3.9" step="0.1" inputmode="decimal">
+      </div>
+      <div style="flex:1">
+        <label>Perdas (%)</label>
+        <input type="number" id="perdasIn" value="0" step="1" inputmode="numeric">
+      </div>
+    </div>
     <p class="note" id="cidadeInfo"></p>
+    <p class="note" id="formulaInfo"></p>
   </div>
 
   <!-- MODO 1: PLACAS -->
@@ -123,42 +134,42 @@ td b{color:var(--verde-d);}
 <script>
 /* ====== BANCO DE CIDADES (HSP médio anual + coordenadas) ====== */
 var CIDADES=[
- {n:"Mantena - MG",hsp:5.02,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Central de Minas - MG",hsp:5.00,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Itambacuri - MG",hsp:5.01,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Frei Gaspar - MG",hsp:5.00,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Nova Módica - MG",hsp:5.02,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"São Félix de Minas - MG",hsp:5.01,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Ouro Verde de Minas - MG",hsp:5.03,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Água Boa - MG",hsp:5.05,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Malacacheta - MG",hsp:5.02,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Poté - MG",hsp:5.00,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Teófilo Otoni - MG",hsp:5.06,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Governador Valadares - MG",hsp:5.08,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Belo Horizonte - MG",hsp:5.10,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Ipatinga - MG",hsp:5.07,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Capelinha - MG",hsp:5.04,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Diamantina - MG",hsp:5.15,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Montes Claros - MG",hsp:5.20,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Almenara - MG",hsp:5.05,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Janaúba - MG",hsp:5.22,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Janaúba / Norte MG (genérico)",hsp:5.22,uf:"MG",tar:0.85,dist:"Cemig",di:0,hide:true},
- {n:"Outra cidade de MG",hsp:5.05,uf:"MG",tar:0.85,dist:"Cemig",di:0},
- {n:"Vitória - ES",hsp:5.00,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
- {n:"Colatina - ES",hsp:4.95,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
- {n:"Linhares - ES",hsp:4.92,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
- {n:"Outra cidade do ES",hsp:4.95,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
- {n:"Rio de Janeiro - RJ",hsp:4.90,uf:"RJ",tar:0.95,dist:"Light/Enel",di:2},
- {n:"Outra cidade do RJ",hsp:4.88,uf:"RJ",tar:0.95,dist:"Light/Enel",di:2},
- {n:"São Paulo - SP (capital)",hsp:4.70,uf:"SP",tar:0.98,dist:"Enel/Elektro",di:3},
- {n:"Campinas - SP",hsp:4.85,uf:"SP",tar:0.98,dist:"CPFL",di:4},
- {n:"Outra cidade de SP",hsp:4.80,uf:"SP",tar:0.98,dist:"CPFL",di:4},
- {n:"Salvador - BA",hsp:5.30,uf:"BA",tar:0.92,dist:"Coelba",di:5},
- {n:"Teixeira de Freitas - BA",hsp:5.10,uf:"BA",tar:0.92,dist:"Coelba",di:5},
- {n:"Outra cidade da BA",hsp:5.20,uf:"BA",tar:0.92,dist:"Coelba",di:5},
- {n:"Goiânia - GO",hsp:5.40,uf:"GO",tar:0.88,dist:"Enel GO",di:6},
- {n:"Outra cidade do GO",hsp:5.35,uf:"GO",tar:0.88,dist:"Enel GO",di:6},
- {n:"Outro estado / cidade",hsp:5.00,uf:"--",tar:0.90,dist:"—",di:7}
+ {n:"Mantena - MG",hsp:3.90,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Central de Minas - MG",hsp:3.88,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Itambacuri - MG",hsp:3.89,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Frei Gaspar - MG",hsp:3.88,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Nova Módica - MG",hsp:3.90,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"São Félix de Minas - MG",hsp:3.89,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Ouro Verde de Minas - MG",hsp:3.91,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Água Boa - MG",hsp:3.92,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Malacacheta - MG",hsp:3.90,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Poté - MG",hsp:3.88,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Teófilo Otoni - MG",hsp:3.93,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Governador Valadares - MG",hsp:3.95,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Belo Horizonte - MG",hsp:3.96,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Ipatinga - MG",hsp:3.94,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Capelinha - MG",hsp:3.92,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Diamantina - MG",hsp:4.00,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Montes Claros - MG",hsp:4.04,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Almenara - MG",hsp:3.92,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Janaúba - MG",hsp:4.06,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Janaúba / Norte MG (genérico)",hsp:4.06,uf:"MG",tar:0.85,dist:"Cemig",di:0,hide:true},
+ {n:"Outra cidade de MG",hsp:3.92,uf:"MG",tar:0.85,dist:"Cemig",di:0},
+ {n:"Vitória - ES",hsp:3.88,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
+ {n:"Colatina - ES",hsp:3.85,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
+ {n:"Linhares - ES",hsp:3.82,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
+ {n:"Outra cidade do ES",hsp:3.85,uf:"ES",tar:0.90,dist:"Escelsa",di:1},
+ {n:"Rio de Janeiro - RJ",hsp:3.81,uf:"RJ",tar:0.95,dist:"Light/Enel",di:2},
+ {n:"Outra cidade do RJ",hsp:3.79,uf:"RJ",tar:0.95,dist:"Light/Enel",di:2},
+ {n:"São Paulo - SP (capital)",hsp:3.65,uf:"SP",tar:0.98,dist:"Enel/Elektro",di:3},
+ {n:"Campinas - SP",hsp:3.77,uf:"SP",tar:0.98,dist:"CPFL",di:4},
+ {n:"Outra cidade de SP",hsp:3.73,uf:"SP",tar:0.98,dist:"CPFL",di:4},
+ {n:"Salvador - BA",hsp:4.12,uf:"BA",tar:0.92,dist:"Coelba",di:5},
+ {n:"Teixeira de Freitas - BA",hsp:3.96,uf:"BA",tar:0.92,dist:"Coelba",di:5},
+ {n:"Outra cidade da BA",hsp:4.04,uf:"BA",tar:0.92,dist:"Coelba",di:5},
+ {n:"Goiânia - GO",hsp:4.20,uf:"GO",tar:0.88,dist:"Enel GO",di:6},
+ {n:"Outra cidade do GO",hsp:4.16,uf:"GO",tar:0.88,dist:"Enel GO",di:6},
+ {n:"Outro estado / cidade",hsp:3.88,uf:"--",tar:0.90,dist:"—",di:7}
 ];
 /* tarifa media residencial (R$/kWh) por distribuidora — editavel no campo */
 var DIST=[{n:"Cemig (MG)",tar:0.85},{n:"Escelsa (ES)",tar:0.90},{n:"Light/Enel (RJ)",tar:0.95},{n:"Enel/Elektro (SP)",tar:0.98},{n:"CPFL (SP interior)",tar:0.98},{n:"Coelba (BA)",tar:0.92},{n:"Enel GO",tar:0.88},{n:"Outra",tar:0.90}];
@@ -167,7 +178,7 @@ var CUSTO_KWP=2600;
 /* preco medio da placa por Wp para estimativa de inversor */
 var FRAC_INVERSOR=0.22; /* inversor ~22% do custo total */
 
-var HSP=5.02, REND=0.80, TAR=0.85;
+var HSP=3.9, PERDAS=0, TAR=0.85;
 var LS="mantena_calc_v2";
 
 function $(id){return document.getElementById(id);}
@@ -183,22 +194,36 @@ function fmt(n,d){if(isNaN(n))return"—";d=(d===undefined)?0:d;return n.toLocal
   var ds="";DIST.forEach(function(d,i){ds+="<option value=\""+i+"\">"+d.n+"</option>";});
   $("dist").innerHTML=ds;
   if(s.dist!==undefined)$("dist").value=s.dist;
+  if(s.hsp!==undefined)$("hspIn").value=s.hsp;
+  if(s.perdas!==undefined)$("perdasIn").value=s.perdas;
+  HSP=parseFloat($("hspIn").value)||3.9;
+  PERDAS=parseFloat($("perdasIn").value)||0;
   updCidade();
   sel.onchange=function(){updCidade();saveState();};
   $("dist").onchange=function(){TAR=DIST[$("dist").value].tar;saveState();calcAll();};
 })();
 function updCidade(){
   var c=CIDADES[$("cidade").value];
-  HSP=c.hsp;TAR=c.tar;
+  TAR=c.tar;
   if(c.di!==undefined){$("dist").value=c.di;}
-  $("cidadeInfo").innerHTML="☀️ <b>"+c.n+"</b>: "+c.hsp+" h de sol/dia (HSP) · tarifa ~R$ "+fmt(c.tar,2)+"/kWh ("+c.dist+")";
-  $("tarifa")&&($("tarifa").value=c.tar);
+  $("cidadeInfo").innerHTML="☀️ <b>"+c.n+"</b> · referência "+c.hsp+" HSP · tarifa ~R$ "+fmt(c.tar,2)+"/kWh ("+c.dist+")";
+  var f=fatorSolar(),fat="";
+  if(PERDAS>0){fat=" x (1 - "+fmt(PERDAS)+"%)";}
+  $("formulaInfo").innerHTML="📐 <b>kWh/mês = kWp x "+fmt(HSP,1)+" x 30"+fat+" = kWp x "+fmt(f,1)+"</b><br>📐 <b>kWp = kWh/mês / "+fmt(f,1)+"</b>";
+  var t=$("tarifa");if(t)t.value=c.tar;
+  calcAll();
+}
+function aplicarHsp(){
+  HSP=parseFloat($("hspIn").value)||3.9;
+  PERDAS=parseFloat($("perdasIn").value)||0;
+  updCidade();saveState();
 }
 function loadState(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}}
 function saveState(){
   var s=loadState();
   s.cidade=$("cidade").value;s.dist=$("dist").value;
   s.wp=$("wp").value;s.qtd=$("qtd").value;s.conta=$("conta").value;s.corte=$("corte").value;
+  s.hsp=$("hspIn").value;s.perdas=$("perdasIn").value;
   s.hist=s.hist||[];
   localStorage.setItem(LS,JSON.stringify(s));
 }
@@ -211,8 +236,11 @@ document.querySelectorAll("#chipsW .chip").forEach(function(c){c.onclick=functio
 $("wp").oninput=calcPlacas;$("qtd").oninput=calcPlacas;
 $("conta").oninput=calcConta;$("corte").onchange=calcConta;
 $("convDir").onchange=calcConv;$("convV").oninput=calcConv;
+$("hspIn").oninput=aplicarHsp;$("perdasIn").oninput=aplicarHsp;
 
-function kwhMes(kwp){return kwp*HSP*30*REND;}
+function fatorSolar(){return HSP*30*(1-PERDAS/100);}
+function kwhMes(kwp){return kwp*fatorSolar();}
+function kwpDeKwh(kwh){return kwh/fatorSolar();}
 function payback(custo,ecoMes){return ecoMes>0?custo/ecoMes:0;} /* retorna MESES */
 
 function calcPlacas(){
@@ -237,7 +265,7 @@ function calcPlacas(){
     +"<div class=\"kpi\"><div class=\"v\">~"+fmt(ar)+" m²</div><div class=\"l\">ÁREA DE TELHADO</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(co2/1000,1)+" t</div><div class=\"l\">CO₂ EVITADO/ANO</div></div>"
     +"</div>"
-    +"<p class=\"note\">⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+HSP+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Investimento estimado R$ "+fmt(custo)+" (R$ "+fmt(CUSTO_KWP)+"/kWp instalado). Payback ~"+anos+"a "+meses+"m.</p>"
+    +"<p class=\"note\">⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+fmt(HSP,1)+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Investimento estimado R$ "+fmt(custo)+" (R$ "+fmt(CUSTO_KWP)+"/kWp instalado). Payback ~"+anos+"a "+meses+"m.</p>"
     +"<button class=\"btn btn3\" onclick=\"salvarHist('placas')\">💾 SALVAR NO HISTÓRICO</button>"
     +"<button class=\"btn btn2\" onclick=\"compart('placas')\">📤 COMPARTILHAR NO WHATSAPP</button>";
   r.innerHTML=html;
@@ -250,7 +278,7 @@ function calcConta(){
   var r=$("r2");
   if(conta<=0){r.innerHTML="";return;}
   var kwhAlvo=conta*corte/TAR;
-  var kwp=kwhAlvo/(HSP*30*REND);
+  var kwp=kwpDeKwh(kwhAlvo);
   var p600=Math.ceil(kwp*1000/600);
   var km=kwhMes(kwp);
   var eco=km*TAR;
@@ -282,9 +310,9 @@ function calcConv(){
     html="<div class=\"grid\"><div class=\"kpi big\"><div class=\"v\">"+fmt(km)+" kWh</div><div class=\"l\">POR MÊS</div></div>"
       +"<div class=\"kpi\"><div class=\"v\">"+fmt(km*12)+" kWh</div><div class=\"l\">POR ANO</div></div>"
       +"<div class=\"kpi hl\"><div class=\"v\">R$ "+fmt(km*TAR)+"</div><div class=\"l\">ECONOMIA/MÊS</div></div></div>"
-      +"<p class=\"note\">"+fmt(v,2)+" kWp gera ~"+fmt(km)+" kWh/mês em "+CIDADES[$('cidade').value].n+" ("+HSP+" HSP, 80% rendimento).</p>";
+      +"<p class=\"note\">"+fmt(v,2)+" kWp gera ~"+fmt(km)+" kWh/mês em "+CIDADES[$('cidade').value].n+" ("+fmt(HSP,1)+" HSP, "+fmt(PERDAS)+"% perdas).</p>";
   }else{
-    var kwp=v/(HSP*30*REND),p600=Math.ceil(kwp*1000/600);
+    var kwp=kwpDeKwh(v),p600=Math.ceil(kwp*1000/600);
     html="<div class=\"grid\"><div class=\"kpi big\"><div class=\"v\">"+fmt(kwp,2)+" kWp</div><div class=\"l\">POTÊNCIA</div></div>"
       +"<div class=\"kpi\"><div class=\"v\">"+p600+"</div><div class=\"l\">PLACAS DE 600W</div></div>"
       +"<div class=\"kpi\"><div class=\"v\">"+fmt(v)+" kWh</div><div class=\"l\">POR MÊS</div></div></div>"
@@ -300,13 +328,13 @@ function salvarHist(tipo){
   if(tipo=="placas"){
     item.qtd=fmt(parseFloat($("qtd").value)||0);item.wp=fmt(parseFloat($("wp").value)||0);
     item.kwp=fmt(parseFloat($("qtd").value)*parseFloat($("wp").value)/1000,2);
-    item.km=fmt(parseFloat($("qtd").value)*parseFloat($("wp").value)/1000*HSP*30*REND);
-    item.eco=fmt(parseFloat($("qtd").value)*parseFloat($("wp").value)/1000*HSP*30*REND*TAR);
+    item.km=fmt(parseFloat($("qtd").value)*parseFloat($("wp").value)/1000*fatorSolar());
+    item.eco=fmt(parseFloat($("qtd").value)*parseFloat($("wp").value)/1000*fatorSolar()*TAR);
   }else{
     var conta=parseFloat($("conta").value)||0,corte=parseFloat($("corte").value);
-    var kwp=(conta*corte/TAR)/(HSP*30*REND);
+    var kwp=kwpDeKwh(conta*corte/TAR);
     item.conta=fmt(conta);item.kwp=fmt(kwp,2);item.p600=Math.ceil(kwp*1000/600);
-    item.km=fmt(kwp*HSP*30*REND);item.eco=fmt(kwp*HSP*30*REND*TAR);
+    item.km=fmt(kwp*fatorSolar());item.eco=fmt(kwp*fatorSolar()*TAR);
   }
   s.hist.unshift(item);if(s.hist.length>30)s.hist.pop();
   localStorage.setItem(LS,JSON.stringify(s));
@@ -335,7 +363,7 @@ function compart(tipo){
     var wp=parseFloat($("wp").value)||0,qtd=parseFloat($("qtd").value)||0;
     var kwp=qtd*wp/1000,km=kwhMes(kwp),eco=km*TAR;
     txt="☀️ *ORÇAMENTO SOLAR — MANTENA SOLAR*%0A%0A"
-      +"📍 "+c.n+" ("+HSP+" h sol/dia)%0A"
+      +"📍 "+c.n+" ("+fmt(HSP,1)+" h sol/dia)%0A"
       +"🔧 Usina: "+qtd+" placas de "+wp+"W = *"+fmt(kwp,2)+" kWp*%0A"
       +"⚡ Geração: ~*"+fmt(km)+" kWh/mês*%0A"
       +"💰 Economia: ~*R$ "+fmt(eco)+"/mês* (R$ "+fmt(eco*12)+"/ano)%0A"
@@ -343,7 +371,7 @@ function compart(tipo){
       +"Quer uma usina assim? Chama no WhatsApp: 33 99911-4393";
   }else{
     var conta=parseFloat($("conta").value)||0,corte=parseFloat($("corte").value);
-    var kwp2=(conta*corte/TAR)/(HSP*30*REND),p600=Math.ceil(kwp2*1000/600);
+    var kwp2=kwpDeKwh(conta*corte/TAR),p600=Math.ceil(kwp2*1000/600);
     var km2=kwhMes(kwp2),eco2=km2*TAR;
     txt="☀️ *PROPOSTA SOLAR — MANTENA SOLAR*%0A%0A"
       +"📍 "+c.n+"%0A"
