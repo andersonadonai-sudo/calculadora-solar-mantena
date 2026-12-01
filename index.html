@@ -86,6 +86,8 @@ td b{color:var(--verde-d);}
     <input type="number" id="wp" value="600" inputmode="decimal" style="margin-top:10px">
     <label>Quantidade de placas</label>
     <input type="number" id="qtd" placeholder="Ex.: 11" inputmode="numeric">
+    <label>Peso de cada placa (kg) — média do mercado: 35 kg</label>
+    <input type="number" id="peso" value="35" step="0.5" inputmode="decimal">
     <button class="btn" onclick="calcPlacas()">CALCULAR USINA</button>
     <div id="r1"></div>
   </div>
@@ -255,6 +257,10 @@ function calcPlacas(){
   /* AREA (regra Mantena): ate 690W -> 3 m2 por placa; acima de 690W -> 4 m2 por placa */
   var m2Placa = (wp>690) ? 4 : 3;
   var ar = qtd*m2Placa;
+  /* PESO: media de mercado 35 kg por placa */
+  var pesoPl = parseFloat($("peso").value)||35;
+  var pesoTotal = qtd*pesoPl;
+  var pesoM2 = ar>0 ? pesoTotal/ar : 0;
   var html="<div class=\"grid\">"
     +"<div class=\"kpi big\"><div class=\"v\">"+fmt(kwp,2)+" kWp</div><div class=\"l\">POTÊNCIA DA USINA</div></div>"
     +"<div class=\"kpi hl\"><div class=\"v\">"+fmt(km)+"</div><div class=\"l\">GERA kWh/MÊS</div></div>"
@@ -265,9 +271,12 @@ function calcPlacas(){
     +"<div class=\"kpi hl\"><div class=\"v\">"+anos+"a "+meses+"m</div><div class=\"l\">PAYBACK (retorno)</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(inv/1000,1)+" k</div><div class=\"l\">INVERSOR SUGERIDO (R$)</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(ar)+" m²</div><div class=\"l\">ÁREA DE TELHADO ("+qtd+" × "+m2Placa+" m²)</div></div>"
+    +"<div class=\"kpi hl\"><div class=\"v\">"+fmt(pesoTotal)+" kg</div><div class=\"l\">PESO TOTAL ("+fmt(qtd)+" × "+fmt(pesoPl,1)+" kg)</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">"+fmt(pesoM2,1)+" kg/m²</div><div class=\"l\">PESO POR m²</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(co2/1000,1)+" t</div><div class=\"l\">CO₂ EVITADO/ANO</div></div>"
     +"</div>"
-    +"<p class=\"note\">📐 <b>kWp = "+fmt(qtd)+" placas x "+fmt(wp)+" Wp / 1000 = "+fmt(kwp,2)+" kWp</b><br>📐 <b>Área = "+fmt(qtd)+" pl x "+m2Placa+" m² = "+fmt(ar)+" m²</b><br>⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+fmt(HSP,1)+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Investimento estimado R$ "+fmt(custo)+" (R$ "+fmt(CUSTO_KWP)+"/kWp instalado). Payback ~"+anos+"a "+meses+"m.</p>"
+    +"<p class=\"note\">📐 <b>kWp = "+fmt(qtd)+" placas x "+fmt(wp)+" Wp / 1000 = "+fmt(kwp,2)+" kWp</b><br>📐 <b>Área = "+fmt(qtd)+" pl x "+m2Placa+" m² = "+fmt(ar)+" m²</b><br>⚖ <b>Peso = "+fmt(qtd)+" pl x "+fmt(pesoPl,1)+" kg = "+fmt(pesoTotal)+" kg ("+fmt(pesoM2,1)+" kg/m²)</b><br>"
+    +"<span style=\"color:#b35a00\">⚠ Estrutura: verifique se o telhado suporta o peso concentrado nas telhas/terças — confirmar com o responsável técnico da obra.</span><br>⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+fmt(HSP,1)+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Investimento estimado R$ "+fmt(custo)+" (R$ "+fmt(CUSTO_KWP)+"/kWp instalado). Payback ~"+anos+"a "+meses+"m.</p>"
     +"<button class=\"btn btn3\" onclick=\"salvarHist('placas')\">💾 SALVAR NO HISTÓRICO</button>"
     +"<button class=\"btn btn2\" onclick=\"compart('placas')\">📤 COMPARTILHAR NO WHATSAPP</button>";
   r.innerHTML=html;
@@ -294,6 +303,8 @@ function calcConta(){
     +"<div class=\"kpi hl\"><div class=\"v\">"+anos+"a "+meses+"m</div><div class=\"l\">PAYBACK</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(eco*12*25)+"</div><div class=\"l\">ECONOMIA EM 25 ANOS</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*3)+" m²</div><div class=\"l\">ÁREA NECESSÁRIA</div></div>"
+    +"<div class=\"kpi hl\"><div class=\"v\">"+fmt(p600*35)+" kg</div><div class=\"l\">PESO TOTAL (35 kg/placa)</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*35/(p600*3),1)+" kg/m²</div><div class=\"l\">PESO POR m²</div></div>"
     +"</div>"
     +"<p class=\"note\">📐 <b>kWp = kWh/mês / 30 / "+fmt(HSP,1)+"</b> → "+fmt(conta/TAR)+" / 30 / "+fmt(HSP,1)+" = <b>"+fmt(kwp,2)+" kWp</b><br>📐 <b>Placas = "+fmt(kwp,2)+" kWp x 1000 / 600 W = "+p600+" placas</b><br>💡 Conta de R$ "+fmt(conta)+" ("+DIST[$('dist').value].n+") = ~"+fmt(conta/TAR)+" kWh/mês. Para cortar "+fmt(corte*100)+"%: usina de <b>"+fmt(kwp,2)+" kWp ≈ "+p600+" placas de 600W</b>. Gera ~"+fmt(km)+" kWh/mês em "+CIDADES[$('cidade').value].n+".</p>"
     +"<button class=\"btn btn3\" onclick=\"salvarHist('conta')\">💾 SALVAR NO HISTÓRICO</button>"
@@ -319,7 +330,8 @@ function calcConv(){
     html="<div class=\"grid\"><div class=\"kpi big\"><div class=\"v\">"+fmt(kwp,2)+" kWp</div><div class=\"l\">POTÊNCIA</div></div>"
       +"<div class=\"kpi\"><div class=\"v\">"+p600+"</div><div class=\"l\">PLACAS DE 600W</div></div>"
       +"<div class=\"kpi\"><div class=\"v\">"+fmt(v)+" kWh</div><div class=\"l\">POR MÊS</div></div>"
-      +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*3)+" m²</div><div class=\"l\">ÁREA (600W)</div></div></div>"
+      +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*3)+" m²</div><div class=\"l\">ÁREA (600W)</div></div>"
+      +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*35)+" kg</div><div class=\"l\">PESO</div></div></div>"
       +"<p class=\"note\">"+fmt(v)+" kWh/mês ≈ usina de "+fmt(kwp,2)+" kWp ≈ "+p600+" placas de 600W ("+CIDADES[$('cidade').value].n+"). Área: "+p600+" × 3 = "+fmt(p600*3)+" m².</p>";
   }
   r.innerHTML=html;
@@ -366,10 +378,12 @@ function compart(tipo){
   if(tipo=="placas"){
     var wp=parseFloat($("wp").value)||0,qtd=parseFloat($("qtd").value)||0;
     var kwp=qtd*wp/1000,km=kwhMes(kwp),eco=km*TAR;
+    var m2P=(wp>690)?4:3,pesoP=parseFloat($("peso").value)||35;
     txt="☀️ *ORÇAMENTO SOLAR — MANTENA SOLAR*%0A%0A"
       +"📍 "+c.n+" ("+fmt(HSP,1)+" h sol/dia)%0A"
       +"🔧 Usina: "+qtd+" placas de "+wp+"W = *"+fmt(kwp,2)+" kWp*%0A"
       +"⚡ Geração: ~*"+fmt(km)+" kWh/mês*%0A"
+      +"📐 Área: "+fmt(qtd*m2P)+" m² | Peso: "+fmt(qtd*pesoP)+" kg%0A"
       +"💰 Economia: ~*R$ "+fmt(eco)+"/mês* (R$ "+fmt(eco*12)+"/ano)%0A"
       +"⏱ Payback: ~"+Math.floor(kwp*CUSTO_KWP/eco/12)+" anos%0A%0A"
       +"Quer uma usina assim? Chama no WhatsApp: 33 99911-4393";
