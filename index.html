@@ -71,6 +71,68 @@ td b{color:var(--verde-d);}
     <p class="note" id="formulaInfo"></p>
   </div>
 
+  <!-- CUSTOS E PRECO -->
+  <div class="card" id="cCusto">
+    <h2>💰 Custos e preço de venda</h2>
+    <p class="note" style="margin-top:0">Estes números ficam salvos no celular. Altere quando precisar — o cálculo atualiza na hora.</p>
+
+    <label>Valor do kit (fornecedor)</label>
+    <div style="display:flex;gap:8px">
+      <input type="number" id="kitValor" value="1583" step="1" inputmode="decimal" style="flex:2">
+      <select id="kitModo" style="flex:1">
+        <option value="kwp">R$/kWp</option>
+        <option value="total">R$ total</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <div style="flex:1">
+        <label>Margem (%)</label>
+        <input type="number" id="margem" value="55" step="1" inputmode="decimal">
+      </div>
+      <div style="flex:1">
+        <label>Imposto (%)</label>
+        <input type="number" id="imposto" value="10" step="1" inputmode="decimal">
+      </div>
+    </div>
+
+    <label>Como aplicar margem e imposto</label>
+    <select id="modoMargem">
+      <option value="custo">Margem sobre o custo (markup)</option>
+      <option value="venda">Margem sobre a venda (divisor)</option>
+    </select>
+
+    <label>Projeto elétrico (R$) — tabela do engenheiro</label>
+    <input type="number" id="projeto" value="800" step="50" inputmode="decimal">
+
+    <label>Estrutura solo (R$ por placa)</label>
+    <input type="number" id="estrutura" value="250" step="10" inputmode="decimal">
+
+    <label>Elétrica (R$) — varia com a distância</label>
+    <input type="number" id="eletrica" value="0" step="50" inputmode="decimal">
+
+    <label>Obra colonial — acréscimo de R$ (marque se for)</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input type="number" id="colonial" value="1000" step="50" inputmode="decimal" style="flex:2">
+      <label style="flex:1;margin:0;display:flex;align-items:center;gap:6px;font-size:.78rem">
+        <input type="checkbox" id="colonialOn" style="width:auto;margin:0"> obra colonial
+      </label>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <div style="flex:1">
+        <label>Desconto (%)</label>
+        <input type="number" id="desconto" value="0" step="1" inputmode="decimal">
+      </div>
+      <div style="flex:1">
+        <label>Acréscimo (%)</label>
+        <input type="number" id="acrescimo" value="0" step="1" inputmode="decimal">
+      </div>
+    </div>
+
+    <div id="resumoCusto" style="margin-top:12px"></div>
+  </div>
+
   <!-- MODO 1: PLACAS -->
   <div class="card" id="c1">
     <h2>☀️ Tenho o nº de placas → tamanho da usina</h2>
@@ -177,6 +239,85 @@ var CIDADES=[
 var DIST=[{n:"Cemig (MG)",tar:0.85},{n:"Escelsa (ES)",tar:0.90},{n:"Light/Enel (RJ)",tar:0.95},{n:"Enel/Elektro (SP)",tar:0.98},{n:"CPFL (SP interior)",tar:0.98},{n:"Coelba (BA)",tar:0.92},{n:"Enel GO",tar:0.88},{n:"Outra",tar:0.90}];
 /* custo de instalacao por kWp (R$/kWp) residencial — editavel */
 var CUSTO_KWP=2600;
+/* ===== CUSTOS DA MANTENA (editaveis na tela, salvos no aparelho) ===== */
+var CUSTOS={kitValor:1583,kitModo:"kwp",margem:55,imposto:10,modoMargem:"custo",
+            projeto:800,estrutura:250,eletrica:0,colonial:1000,colonialOn:false,
+            desconto:0,acrescimo:0};
+
+function lerCustos(){
+  CUSTOS.kitValor=parseFloat($("kitValor").value)||0;
+  CUSTOS.kitModo=$("kitModo").value;
+  CUSTOS.margem=parseFloat($("margem").value)||0;
+  CUSTOS.imposto=parseFloat($("imposto").value)||0;
+  CUSTOS.modoMargem=$("modoMargem").value;
+  CUSTOS.projeto=parseFloat($("projeto").value)||0;
+  CUSTOS.estrutura=parseFloat($("estrutura").value)||0;
+  CUSTOS.eletrica=parseFloat($("eletrica").value)||0;
+  CUSTOS.colonial=parseFloat($("colonial").value)||0;
+  CUSTOS.colonialOn=$("colonialOn").checked;
+  CUSTOS.desconto=parseFloat($("desconto").value)||0;
+  CUSTOS.acrescimo=parseFloat($("acrescimo").value)||0;
+}
+function gravarCustos(){try{localStorage.setItem("mantena_calc_custos",JSON.stringify(CUSTOS));}catch(e){}}
+function carregarCustos(){
+  try{
+    var s=JSON.parse(localStorage.getItem("mantena_calc_custos"));
+    if(s)for(var k in s)if(CUSTOS.hasOwnProperty(k))CUSTOS[k]=s[k];
+  }catch(e){}
+  $("kitValor").value=CUSTOS.kitValor;$("kitModo").value=CUSTOS.kitModo;
+  $("margem").value=CUSTOS.margem;$("imposto").value=CUSTOS.imposto;
+  $("modoMargem").value=CUSTOS.modoMargem;$("projeto").value=CUSTOS.projeto;
+  $("estrutura").value=CUSTOS.estrutura;$("eletrica").value=CUSTOS.eletrica;
+  $("colonial").value=CUSTOS.colonial;$("colonialOn").checked=CUSTOS.colonialOn;
+  $("desconto").value=CUSTOS.desconto;$("acrescimo").value=CUSTOS.acrescimo;
+}
+
+/* ===== PRECO DA USINA (metodo Mantena) ===== */
+function precoUsina(kwp,qtdPlacas){
+  lerCustos();
+  var c={};
+  c.kit = (CUSTOS.kitModo==="kwp") ? kwp*CUSTOS.kitValor : CUSTOS.kitValor;
+  c.estrutura = qtdPlacas*CUSTOS.estrutura;
+  c.eletrica = CUSTOS.eletrica;
+  c.projeto = CUSTOS.projeto;
+  c.colonial = CUSTOS.colonialOn ? CUSTOS.colonial : 0;
+  c.custoDireto = c.kit+c.estrutura+c.eletrica+c.projeto+c.colonial;
+  /* imposto sobre o faturamento */
+  c.impostoValor = c.custoDireto*CUSTOS.imposto/100;
+  /* margem: sobre custo (markup) ou sobre venda (divisor) */
+  var base = c.custoDireto+c.impostoValor;
+  var semAjuste;
+  if(CUSTOS.modoMargem==="venda"){ semAjuste = base/(1-CUSTOS.margem/100); c.margemValor = semAjuste-base; }
+  else { c.margemValor = base*CUSTOS.margem/100; semAjuste = base+c.margemValor; }
+  c.semAjuste = semAjuste;
+  c.acrescimoValor = semAjuste*CUSTOS.acrescimo/100;
+  c.descontoValor = semAjuste*CUSTOS.desconto/100;
+  c.final = semAjuste + c.acrescimoValor - c.descontoValor;
+  c.porKwp = kwp>0 ? c.final/kwp : 0;
+  c.lucro = c.final - c.custoDireto - c.impostoValor;
+  c.margemReal = c.final>0 ? c.lucro/c.final*100 : 0;
+  return c;
+}
+
+function htmlCusto(kwp,qtdPlacas){
+  var c=precoUsina(kwp,qtdPlacas);
+  return "<div class=\"grid\">"
+    +"<div class=\"kpi big\"><div class=\"v\">R$ "+fmt(c.final)+"</div><div class=\"l\">PREÇO DE VENDA</div></div>"
+    +"<div class=\"kpi hl\"><div class=\"v\">R$ "+fmt(c.porKwp)+"</div><div class=\"l\">POR kWp</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.kit)+"</div><div class=\"l\">KIT</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.estrutura)+"</div><div class=\"l\">ESTRUTURA ("+fmt(qtdPlacas)+" × "+fmt(CUSTOS.estrutura)+")</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.eletrica)+"</div><div class=\"l\">ELÉTRICA</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.projeto)+"</div><div class=\"l\">PROJETO ELÉTRICO</div></div>"
+    +(c.colonial>0?"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.colonial)+"</div><div class=\"l\">OBRA COLONIAL</div></div>":"")
+    +"<div class=\"kpi hl\"><div class=\"v\">R$ "+fmt(c.impostoValor)+"</div><div class=\"l\">IMPOSTO "+fmt(CUSTOS.imposto)+"%</div></div>"
+    +"<div class=\"kpi hl\"><div class=\"v\">R$ "+fmt(c.margemValor)+"</div><div class=\"l\">MARGEM "+fmt(CUSTOS.margem)+"%</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(c.lucro)+"</div><div class=\"l\">LUCRO LÍQUIDO ("+fmt(c.margemReal,1)+"%)</div></div>"
+    +"</div>"
+    +"<p class=\"note\">🧾 Custo direto R$ "+fmt(c.custoDireto)+" → + imposto R$ "+fmt(c.impostoValor)+" + margem R$ "+fmt(c.margemValor)
+    +(c.acrescimoValor>0?" + acréscimo R$ "+fmt(c.acrescimoValor):"")
+    +(c.descontoValor>0?" − desconto R$ "+fmt(c.descontoValor):"")
+    +" = <b>R$ "+fmt(c.final)+"</b> (R$ "+fmt(c.porKwp)+"/kWp).</p>";
+}
 /* preco medio da placa por Wp para estimativa de inversor */
 var FRAC_INVERSOR=0.22; /* inversor ~22% do custo total */
 
@@ -200,6 +341,7 @@ function fmt(n,d){if(isNaN(n))return"—";d=(d===undefined)?0:d;return n.toLocal
   if(s.perdas!==undefined)$("perdasIn").value=s.perdas;
   HSP=parseFloat($("hspIn").value)||3.9;
   PERDAS=parseFloat($("perdasIn").value)||0;
+  carregarCustos();
   updCidade();
   sel.onchange=function(){updCidade();saveState();};
   $("dist").onchange=function(){TAR=DIST[$("dist").value].tar;saveState();calcAll();};
@@ -239,6 +381,11 @@ $("wp").oninput=calcPlacas;$("qtd").oninput=calcPlacas;
 $("conta").oninput=calcConta;$("corte").onchange=calcConta;
 $("convDir").onchange=calcConv;$("convV").oninput=calcConv;
 $("hspIn").oninput=aplicarHsp;$("perdasIn").oninput=aplicarHsp;
+["kitValor","kitModo","margem","imposto","modoMargem","projeto","estrutura","eletrica","colonial","colonialOn","desconto","acrescimo"].forEach(function(id){
+  var el=$(id);if(!el)return;
+  el.oninput=function(){lerCustos();gravarCustos();calcPlacas();calcConta();};
+  el.onchange=function(){lerCustos();gravarCustos();calcPlacas();calcConta();};
+});
 
 function fatorSolar(){return HSP*30*(1-PERDAS/100);}
 function kwhMes(kwp){return kwp*fatorSolar();}
@@ -251,7 +398,8 @@ function calcPlacas(){
   if(qtd<=0||wp<=0){r.innerHTML="";return;}
   var kwp=qtd*wp/1000,km=kwhMes(kwp),ka=km*12;
   var eco=km*TAR;
-  var custo=kwp*CUSTO_KWP,inv=custo*FRAC_INVERSOR;
+  var preco=precoUsina(kwp,qtd);
+  var custo=preco.final,inv=custo*FRAC_INVERSOR;
   var pbm=payback(custo,eco),anos=Math.floor(pbm/12),meses=Math.round(pbm%12);
   var co2=ka*0.0385; /* kg CO2 evitado/ano (fator grid MG ~0.0385 t/MWh => kg/kWh 0.0385) */
   /* AREA (regra Mantena): ate 690W -> 3 m2 por placa; acima de 690W -> 4 m2 por placa */
@@ -267,7 +415,7 @@ function calcPlacas(){
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(ka)+"</div><div class=\"l\">GERA kWh/ANO</div></div>"
     +"<div class=\"kpi hl\"><div class=\"v\">R$ "+fmt(eco)+"</div><div class=\"l\">ECONOMIA/MÊS</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(eco*12)+"</div><div class=\"l\">ECONOMIA/ANO</div></div>"
-    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(custo)+"</div><div class=\"l\">INVESTIMENTO ESTIMADO</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(precoUsina(kwp,qtd).final)+"</div><div class=\"l\">PREÇO DE VENDA</div></div>"
     +"<div class=\"kpi hl\"><div class=\"v\">"+anos+"a "+meses+"m</div><div class=\"l\">PAYBACK (retorno)</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(inv/1000,1)+" k</div><div class=\"l\">INVERSOR SUGERIDO (R$)</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(ar)+" m²</div><div class=\"l\">ÁREA DE TELHADO ("+qtd+" × "+m2Placa+" m²)</div></div>"
@@ -276,7 +424,8 @@ function calcPlacas(){
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(co2/1000,1)+" t</div><div class=\"l\">CO₂ EVITADO/ANO</div></div>"
     +"</div>"
     +"<p class=\"note\">📐 <b>kWp = "+fmt(qtd)+" placas x "+fmt(wp)+" Wp / 1000 = "+fmt(kwp,2)+" kWp</b><br>📐 <b>Área = "+fmt(qtd)+" pl x "+m2Placa+" m² = "+fmt(ar)+" m²</b><br>⚖ <b>Peso = "+fmt(qtd)+" pl x "+fmt(pesoPl,1)+" kg = "+fmt(pesoTotal)+" kg ("+fmt(pesoM2,1)+" kg/m²)</b><br>"
-    +"<span style=\"color:#b35a00\">⚠ Estrutura: verifique se o telhado suporta o peso concentrado nas telhas/terças — confirmar com o responsável técnico da obra.</span><br>⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+fmt(HSP,1)+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Investimento estimado R$ "+fmt(custo)+" (R$ "+fmt(CUSTO_KWP)+"/kWp instalado). Payback ~"+anos+"a "+meses+"m.</p>"
+    +"<span style=\"color:#b35a00\">⚠ Estrutura: verifique se o telhado suporta o peso concentrado nas telhas/terças — confirmar com o responsável técnico da obra.</span><br>⚡ "+fmt(qtd)+" placas de "+fmt(wp)+" Wp em <b>"+CIDADES[$('cidade').value].n+"</b> ("+fmt(HSP,1)+" h sol/dia): usina de <b>"+fmt(kwp,2)+" kWp</b>, gera ~<b>"+fmt(km)+" kWh/mês</b>. Tarifa R$ "+fmt(TAR,2)+"/kWh → economia ~R$ "+fmt(eco)+"/mês. Preço de venda R$ "+fmt(custo)+" (R$ "+fmt(kwp>0?custo/kwp:0)+"/kWp). Payback ~"+anos+"a "+meses+"m.</p>"
+    +htmlCusto(kwp,qtd)
     +"<button class=\"btn btn3\" onclick=\"salvarHist('placas')\">💾 SALVAR NO HISTÓRICO</button>"
     +"<button class=\"btn btn2\" onclick=\"compart('placas')\">📤 COMPARTILHAR NO WHATSAPP</button>";
   r.innerHTML=html;
@@ -293,13 +442,14 @@ function calcConta(){
   var p600=Math.ceil(kwp*1000/600);
   var km=kwhMes(kwp);
   var eco=km*TAR;
-  var custo=kwp*CUSTO_KWP;
+  var preco=precoUsina(kwp,p600);
+  var custo=preco.final;
   var pbm=payback(custo,eco),anos=Math.floor(pbm/12),meses=Math.round(pbm%12);
   var html="<div class=\"grid\">"
     +"<div class=\"kpi big\"><div class=\"v\">"+fmt(kwp,2)+" kWp</div><div class=\"l\">USINA NECESSÁRIA</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+p600+"</div><div class=\"l\">PLACAS DE 600W</div></div>"
     +"<div class=\"kpi hl\"><div class=\"v\">"+fmt(km)+"</div><div class=\"l\">GERA kWh/MÊS</div></div>"
-    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(custo)+"</div><div class=\"l\">INVESTIMENTO ESTIMADO</div></div>"
+    +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(custo)+"</div><div class=\"l\">PREÇO DE VENDA</div></div>"
     +"<div class=\"kpi hl\"><div class=\"v\">"+anos+"a "+meses+"m</div><div class=\"l\">PAYBACK</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">R$ "+fmt(eco*12*25)+"</div><div class=\"l\">ECONOMIA EM 25 ANOS</div></div>"
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*3)+" m²</div><div class=\"l\">ÁREA NECESSÁRIA</div></div>"
@@ -307,6 +457,7 @@ function calcConta(){
     +"<div class=\"kpi\"><div class=\"v\">"+fmt(p600*35/(p600*3),1)+" kg/m²</div><div class=\"l\">PESO POR m²</div></div>"
     +"</div>"
     +"<p class=\"note\">📐 <b>kWp = kWh/mês / 30 / "+fmt(HSP,1)+"</b> → "+fmt(conta/TAR)+" / 30 / "+fmt(HSP,1)+" = <b>"+fmt(kwp,2)+" kWp</b><br>📐 <b>Placas = "+fmt(kwp,2)+" kWp x 1000 / 600 W = "+p600+" placas</b><br>💡 Conta de R$ "+fmt(conta)+" ("+DIST[$('dist').value].n+") = ~"+fmt(conta/TAR)+" kWh/mês. Para cortar "+fmt(corte*100)+"%: usina de <b>"+fmt(kwp,2)+" kWp ≈ "+p600+" placas de 600W</b>. Gera ~"+fmt(km)+" kWh/mês em "+CIDADES[$('cidade').value].n+".</p>"
+    +htmlCusto(kwp,p600)
     +"<button class=\"btn btn3\" onclick=\"salvarHist('conta')\">💾 SALVAR NO HISTÓRICO</button>"
     +"<button class=\"btn btn2\" onclick=\"compart('conta')\">📤 COMPARTILHAR NO WHATSAPP</button>";
   r.innerHTML=html;
