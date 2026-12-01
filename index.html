@@ -209,7 +209,7 @@ function updCidade(){
   $("cidadeInfo").innerHTML="☀️ <b>"+c.n+"</b> · referência "+c.hsp+" HSP · tarifa ~R$ "+fmt(c.tar,2)+"/kWh ("+c.dist+")";
   var f=fatorSolar(),fat="";
   if(PERDAS>0){fat=" x (1 - "+fmt(PERDAS)+"%)";}
-  $("formulaInfo").innerHTML="📐 <b>kWh/mês = kWp x "+fmt(HSP,1)+" x 30"+fat+" = kWp x "+fmt(f,1)+"</b><br>📐 <b>kWp = kWh/mês / "+fmt(f,1)+"</b>";
+  $("formulaInfo").innerHTML="📐 <b>kWp → kWh/mês:</b> kWh = kWp x 30 x "+fmt(HSP,1)+fat+"<br>📐 <b>kWh → kWp:</b> kWp = kWh / 30 / "+fmt(HSP,1)+(PERDAS>0?" / (1 - "+fmt(PERDAS)+"%)":"")+"<br><small>Fator: kWp x "+fmt(f,1)+" = kWh/mês</small>";
   var t=$("tarifa");if(t)t.value=c.tar;
   calcAll();
 }
